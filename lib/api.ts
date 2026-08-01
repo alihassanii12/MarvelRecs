@@ -1,4 +1,4 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+const BASE = process.env.NEXT_PUBLIC_API_URL || "https://marvelrecs-backend.onrender.com/api";
 
 // ─── Token helpers ─────────────────────────────────────────────────────────
 export function getAccess(): string | null {
