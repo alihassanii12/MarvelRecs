@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   moviesApi, recommendApi, userApi,
-  MovieDetail, RecommendResult, RatingEntry,
+  Movie, MovieDetail, RatingEntry,
 } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import Badge from "@/components/Badge";
@@ -21,10 +21,10 @@ export default function MovieDetailPage() {
   const router = useRouter();
   const numId = Number(id);
 
-  const [movie, setMovie]   = useState<MovieDetail | null>(null);
-  const [similar, setSimilar] = useState<RecommendResult[]>([]);
+  const [movie, setMovie]     = useState<MovieDetail | null>(null);
+  const [similar, setSimilar] = useState<Movie[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError]   = useState("");
+  const [error, setError]     = useState("");
 
   const [isFav, setIsFav]       = useState(false);
   const [isWatched, setIsWatched] = useState(false);
@@ -37,8 +37,38 @@ export default function MovieDetailPage() {
   useEffect(() => {
     if (!numId) return;
     setLoading(true);
-    Promise.all([moviesApi.detail(numId), recommendApi.similar(numId, 8)])
-      .then(([m, s]) => { setMovie(m); setSimilar(s); })
+
+    moviesApi.detail(numId)
+      .then(async (m) => {
+        setMovie(m);
+
+        // Try NLP similar first, fallback to genre-based if empty
+        try {
+          const nlpResults = await recommendApi.similar(numId, 8);
+          if (nlpResults.length > 0) {
+            setSimilar(nlpResults.map(r => r.movie));
+          } else {
+            // Fallback: same genre movies
+            const firstGenre = m.genre?.split(",")[0].trim() || "";
+            const fallback = await moviesApi.list({
+              genre: firstGenre,
+              canon: m.is_mcu_canon ? "true" : "",
+            });
+            setSimilar(
+              fallback.results
+                .filter(mv => mv.id !== numId)
+                .slice(0, 8)
+            );
+          }
+        } catch {
+          // Fallback on any error
+          try {
+            const firstGenre = m.genre?.split(",")[0].trim() || "Action";
+            const fallback = await moviesApi.list({ genre: firstGenre });
+            setSimilar(fallback.results.filter(mv => mv.id !== numId).slice(0, 8));
+          } catch { /* silent */ }
+        }
+      })
       .catch(() => setError("Movie not found."))
       .finally(() => setLoading(false));
   }, [numId]);
@@ -297,9 +327,9 @@ export default function MovieDetailPage() {
       {similar.length > 0 && (
         <section>
           <h2 style={{ fontSize:"1.2rem", fontWeight:700, color:"var(--text)", marginBottom:16, letterSpacing:"-.02em" }}>
-            Similar Movies
+            You Might Also Like
           </h2>
-          <MovieGrid results={similar} showScore />
+          <MovieGrid movies={similar} />
         </section>
       )}
     </div>
