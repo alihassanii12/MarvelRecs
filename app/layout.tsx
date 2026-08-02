@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Navbar from "@/components/Navbar";
+import KeepAlive from "@/components/KeepAlive";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body style={{ minHeight: "100%", display: "flex", flexDirection: "column", background: "var(--bg)" }}>
         <GoogleOAuthProvider clientId="653456529386-49ah7eb18n82f2uqvvihe0ctjhmrsbpa.apps.googleusercontent.com">
           <AuthProvider>
+            <KeepAlive />
             <Navbar />
             <main style={{ flex: 1 }}>{children}</main>
             <footer style={{
